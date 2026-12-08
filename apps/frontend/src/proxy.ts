@@ -47,6 +47,9 @@ export async function proxy(request: NextRequest) {
     nextUrl.pathname.startsWith('/p/') ||
     nextUrl.pathname.startsWith('/provider/') ||
     nextUrl.pathname.startsWith('/icons/') ||
+    // legal pages, readable with or without an account
+    nextUrl.pathname === '/terms' ||
+    nextUrl.pathname === '/privacy' ||
     // the links of the review ask email, signed in or not
     nextUrl.pathname.startsWith('/review-ask/') ||
     // the consent screen of MCP / OAuth clients handles signed-out visitors
