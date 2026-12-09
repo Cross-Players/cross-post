@@ -1,0 +1,14 @@
+{
+  "auth": {
+    "providers": {
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "Cross Post",
+        "supportEmail": "crosstechedu@gmail.com",
+        "authorizedRedirectUris": [
+          "https://cross-post-auth-app.firebaseapp.com/__/auth/handler",
+          "http://localhost"
+        ]
+      }
+    }
+  }
+}

@@ -1,19 +1,75 @@
 'use client';
 
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
+import { useVariables } from '@gitroom/react/helpers/variable.context';
+import {
+  getFirebaseAuth,
+  isFirebaseAuthEnabled,
+} from '@gitroom/frontend/lib/firebase';
+
 export const GoogleProvider = () => {
   const fetch = useFetch();
   const t = useT();
+  const router = useRouter();
+  const { firebaseConfig } = useVariables();
+  const [loading, setLoading] = useState(false);
+
   const gotoLogin = useCallback(async () => {
-    const link = await (await fetch('/auth/oauth/GOOGLE')).text();
-    window.location.href = link;
-  }, []);
+    if (loading) return;
+
+    if (!isFirebaseAuthEnabled(firebaseConfig)) {
+      const link = await (await fetch('/auth/oauth/GOOGLE')).text();
+      window.location.href = link;
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const auth = getFirebaseAuth(firebaseConfig);
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const result = await signInWithPopup(auth, provider);
+      const idToken = await result.user.getIdToken();
+
+      const res = await fetch('/auth/oauth/GOOGLE/exists', {
+        method: 'POST',
+        body: JSON.stringify({
+          code: idToken,
+          redirect_uri: 'firebase',
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (data?.token) {
+        router.push(`/auth?provider=GOOGLE&token=${encodeURIComponent(data.token)}`);
+        return;
+      }
+
+      if (data?.login) {
+        window.location.href = '/';
+      }
+    } catch (err: any) {
+      if (
+        err?.code !== 'auth/popup-closed-by-user' &&
+        err?.code !== 'auth/cancelled-popup-request'
+      ) {
+        console.error('Google Sign-In failed:', err);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [fetch, loading, router]);
+
   return (
     <div
       onClick={gotoLogin}
-      className={`cursor-pointer flex-1 bg-white h-[52px] rounded-[10px] flex justify-center items-center text-[#0E0E0E] gap-[5px]`}
+      className={`cursor-pointer flex-1 bg-white h-[52px] rounded-[10px] flex justify-center items-center text-[#0E0E0E] gap-[5px] ${
+        loading ? 'opacity-60 pointer-events-none' : ''
+      }`}
     >
       <div>
         <svg

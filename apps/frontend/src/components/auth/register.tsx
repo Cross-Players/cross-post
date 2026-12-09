@@ -46,16 +46,17 @@ export function Register() {
   const getQuery = useSearchParams();
   const fetch = useFetch();
   const [provider] = useState(getQuery?.get('provider')?.toUpperCase());
-  const [code, setCode] = useState(getQuery?.get('code') || '');
+  const tokenParam = getQuery?.get('token') || '';
+  const [code, setCode] = useState(tokenParam || getQuery?.get('code') || '');
   const [state] = useState(getQuery?.get('state') || '');
-  const [show, setShow] = useState(false);
+  const [show, setShow] = useState(Boolean(provider && tokenParam));
   useEffect(() => {
-    if (provider && code) {
+    if (provider && code && !tokenParam) {
       load();
     }
   }, []);
   const load = useCallback(async () => {
-    const { token } = await (
+    const data = await (
       await fetch(`/auth/oauth/${provider?.toUpperCase() || 'LOCAL'}/exists`, {
         method: 'POST',
         body: JSON.stringify({
@@ -64,11 +65,13 @@ export function Register() {
         }),
       })
     ).json();
-    if (token) {
-      setCode(token);
+    if (data?.token) {
+      setCode(data.token);
       setShow(true);
+    } else if (data?.login) {
+      window.location.href = '/';
     }
-  }, [provider, code]);
+  }, [provider, code, state]);
   if (!code && !provider) {
     return <RegisterAfter token="" provider="LOCAL" />;
   }

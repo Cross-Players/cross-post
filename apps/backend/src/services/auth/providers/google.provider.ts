@@ -1,5 +1,7 @@
 import { google } from 'googleapis';
 import { HttpException } from '@nestjs/common';
+import { getApp, getApps, initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
 import {
   AuthProvider,
   AuthProviderAbstract,
@@ -14,6 +16,20 @@ const makeClient = (redirectUri: string) =>
     clientSecret: process.env.YOUTUBE_CLIENT_SECRET,
     redirectUri,
   });
+
+const getFirebaseProjectId = () =>
+  process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
+
+const getFirebaseAdminAuth = () => {
+  const projectId = getFirebaseProjectId();
+  if (!projectId) {
+    throw new HttpException('Firebase Auth is not configured', 500);
+  }
+  const app = getApps().length ? getApp() : initializeApp({ projectId });
+  return getAuth(app);
+};
+
+const isJwtToken = (token: string) => token.split('.').length === 3;
 
 @AuthProvider({ provider: 'GOOGLE' })
 export class GoogleProvider extends AuthProviderAbstract {
@@ -32,6 +48,18 @@ export class GoogleProvider extends AuthProviderAbstract {
   }
 
   async getToken(code: string, redirectUri?: string) {
+    if (redirectUri === 'firebase') {
+      try {
+        await getFirebaseAdminAuth().verifyIdToken(code);
+        return code;
+      } catch {
+        throw new HttpException(
+          'Google sign-in expired or invalid, please sign in again',
+          400
+        );
+      }
+    }
+
     const client = makeClient(redirectUri || defaultRedirect());
     try {
       const { tokens } = await client.getToken(code);
@@ -49,6 +77,20 @@ export class GoogleProvider extends AuthProviderAbstract {
   }
 
   async getUser(providerToken: string) {
+    if (isJwtToken(providerToken) && getFirebaseProjectId()) {
+      const decoded = await getFirebaseAdminAuth().verifyIdToken(providerToken);
+      if (!decoded.email) {
+        throw new HttpException(
+          'Google account did not provide an email address',
+          400
+        );
+      }
+      return {
+        id: decoded.uid,
+        email: decoded.email,
+      };
+    }
+
     const client = makeClient(defaultRedirect());
     client.setCredentials({ access_token: providerToken });
     const { data } = await google

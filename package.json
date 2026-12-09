@@ -154,6 +154,8 @@
     "emoji-picker-react": "^4.12.0",
     "evp_bytestokey": "^1.0.3",
     "file-type": "^22.0.2",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^14.6.0",
     "google-auth-library": "^9.11.0",
     "googleapis": "^137.1.0",
     "hot-reload-extension-vite": "^1.0.13",
