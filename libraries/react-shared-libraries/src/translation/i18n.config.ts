@@ -1,6 +1,9 @@
-export const fallbackLng = 'en';
+// Onepost serves a Vietnamese audience: new visitors without a language
+// cookie get Vietnamese, whatever their browser language is.
+export const fallbackLng = 'vi';
 export const languages = [
   fallbackLng,
+  'en',
   'he',
   'ru',
   'zh',
@@ -13,7 +16,6 @@ export const languages = [
   'ko',
   'ar',
   'tr',
-  'vi',
 ];
 
 export const defaultNS = 'translation';

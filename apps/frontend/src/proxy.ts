@@ -5,6 +5,7 @@ import { internalFetch } from '@gitroom/helpers/utils/internal.fetch';
 import acceptLanguage from 'accept-language';
 import {
   cookieName,
+  fallbackLng,
   headerName,
   languages,
 } from '@gitroom/react/translation/i18n.config';
@@ -16,12 +17,11 @@ export async function proxy(request: NextRequest) {
   // the mobile app's ?loggedAuth= only signs in its /provider/ pages, which
   // are let through below
   const authCookie = request.cookies.get('auth') || request.headers.get('auth');
+  // without a language cookie the visitor gets the default language, not the
+  // one their browser asks for
   const lng = request.cookies.has(cookieName)
     ? acceptLanguage.get(request.cookies.get(cookieName).value)
-    : acceptLanguage.get(
-        request.headers.get('Accept-Language') ||
-          request.headers.get('accept-language')
-      );
+    : fallbackLng;
 
   const requestHeaders = new Headers(request.headers);
   if (lng) {
