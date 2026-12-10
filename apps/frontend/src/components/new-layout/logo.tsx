@@ -3,7 +3,7 @@
 export const Logo = () => {
   return (
     <img
-      src="/onepost.png"
+      src="/onepost-icon.png"
       alt="Onepost"
       width={60}
       height={60}
