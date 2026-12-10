@@ -4,7 +4,7 @@ export const LogoTextComponent = () => {
   return (
     <div className="flex items-center gap-[10px]">
       <img
-        src="/onepost.png"
+        src="/onepost-icon.png"
         alt=""
         width={33}
         height={33}
