@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { useFetch } from '@gitroom/helpers/utils/custom.fetch';
 import { useT } from '@gitroom/react/translation/get.transation.service.client';
@@ -14,7 +13,6 @@ import {
 export const GoogleProvider = () => {
   const fetch = useFetch();
   const t = useT();
-  const router = useRouter();
   const { firebaseConfig } = useVariables();
   const [loading, setLoading] = useState(false);
 
@@ -45,7 +43,12 @@ export const GoogleProvider = () => {
 
       const data = await res.json().catch(() => ({}));
       if (data?.token) {
-        router.push(`/auth?provider=GOOGLE&token=${encodeURIComponent(data.token)}`);
+        // a full page load, not router.push: the register page reads the
+        // provider and token from the URL only when it mounts, so a client
+        // navigation from /auth kept the plain register form until a refresh
+        window.location.href = `/auth?provider=GOOGLE&token=${encodeURIComponent(
+          data.token
+        )}`;
         return;
       }
 
@@ -62,7 +65,7 @@ export const GoogleProvider = () => {
     } finally {
       setLoading(false);
     }
-  }, [fetch, loading, router]);
+  }, [fetch, loading, firebaseConfig]);
 
   return (
     <div
